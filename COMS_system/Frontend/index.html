@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COMS - Enterprise System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .sidebar { min-height: 100vh; background: #1a202c; color: #cbd5e0; transition: all 0.3s; }
+        .nav-link { color: #a0aec0; cursor: pointer; padding: 12px; margin-bottom: 2px; border-radius: 5px; }
+        .nav-link:hover, .nav-link.active { color: white; background: #2d3748; border-left: 4px solid #3182ce; }
+        .card { border: none; border-radius: 8px; }
+        .table-hover tbody tr:hover { background-color: #f8f9fa; }
+        .sidebar-brand { padding: 1.5rem; text-align: center; color: white; font-weight: bold; font-size: 1.5rem; border-bottom: 1px solid #4a5568; }
+    </style>
+</head>
+<body>
+
+    <div id="loginSection" class="container d-flex align-items-center justify-content-center" style="height: 100vh;">
+        <div class="card p-5 shadow-lg" style="width: 400px;">
+            <div class="text-center mb-4">
+                <i class="bi bi-box-seam text-primary" style="font-size: 3rem;"></i>
+                <h3 class="fw-bold mt-2">COMS Login</h3>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Username</label>
+                <input type="text" id="username" class="form-control form-control-lg" value="admin">
+            </div>
+            <div class="mb-4">
+                <label class="form-label">Password</label>
+                <input type="password" id="password" class="form-control form-control-lg" value="123">
+            </div>
+            <button onclick="login()" class="btn btn-primary w-100 btn-lg">Sign In</button>
+            <div id="loginError" class="alert alert-danger mt-3 text-center small" style="display:none;"></div>
+        </div>
+    </div>
+
+    <div id="appSection" class="container-fluid d-none">
+        <div class="row">
+            <div class="col-md-2 sidebar p-0 d-flex flex-column">
+                <div class="sidebar-brand"><i class="bi bi-box-seam me-2"></i>COMS</div>
+                <div class="p-3 flex-grow-1">
+                    <a class="nav-link active" onclick="showPage('dashboard')"><i class="bi bi-speedometer2 me-2"></i> Dashboard</a>
+                    <a class="nav-link" onclick="showPage('customers')"><i class="bi bi-people me-2"></i> Customers</a>
+                    <a class="nav-link" onclick="showPage('orders')"><i class="bi bi-cart3 me-2"></i> Orders</a>
+                    <a class="nav-link" onclick="showPage('reports')"><i class="bi bi-graph-up me-2"></i> Reports</a>
+                    
+                    <div id="adminMenu" class="d-none">
+                        <hr class="border-secondary">
+                        <small class="text-uppercase text-muted fw-bold ps-2" style="font-size: 0.7rem;">Administration</small>
+                        <a class="nav-link mt-1" onclick="showPage('users')"><i class="bi bi-person-badge me-2"></i> Users</a>
+                        <a class="nav-link" onclick="showPage('logs')"><i class="bi bi-journal-text me-2"></i> Audit Logs</a>
+                    </div>
+                </div>
+                <div class="p-3 bg-dark border-top border-secondary">
+                    <div class="d-flex align-items-center mb-2">
+                        <div class="bg-primary rounded-circle text-white d-flex align-items-center justify-content-center me-2" style="width: 35px; height: 35px;" id="userInitial">U</div>
+                        <div class="small text-white" id="userDisplay">User</div>
+                    </div>
+                    <button class="btn btn-outline-danger btn-sm w-100" onclick="logout()">Logout</button>
+                </div>
+            </div>
+
+            <div class="col-md-10 p-4 bg-light" style="height: 100vh; overflow-y: auto;">
+                
+                <div id="dashboardView">
+                    <h2 class="mb-4">Dashboard Overview</h2>
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-4">
+                            <div class="card p-3 shadow-sm border-start border-4 border-primary h-100">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div><h6 class="text-muted mb-0">Total Customers</h6><h2 class="fw-bold mb-0" id="statCust">0</h2></div>
+                                    <i class="bi bi-people text-primary fs-1"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card p-3 shadow-sm border-start border-4 border-success h-100">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div><h6 class="text-muted mb-0">Total Orders</h6><h2 class="fw-bold mb-0" id="statOrd">0</h2></div>
+                                    <i class="bi bi-cart-check text-success fs-1"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card p-3 shadow-sm border-start border-4 border-warning h-100">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div><h6 class="text-muted mb-0">Total Revenue</h6><h2 class="fw-bold mb-0" id="statRev">$0</h2></div>
+                                    <i class="bi bi-currency-dollar text-warning fs-1"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white py-3"><h5 class="mb-0">Recent Activities</h5></div>
+                        <div class="card-body"><table class="table table-sm"><tbody id="dashboardLogs"></tbody></table></div>
+                    </div>
+                </div>
+
+                <div id="customersView" class="d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2>Customer Management</h2>
+                        <button class="btn btn-primary" onclick="openAddCustomerModal()"><i class="bi bi-plus-lg"></i> Add Customer</button>
+                    </div>
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white p-3">
+                            <input type="text" class="form-control w-25" id="custSearch" placeholder="Search customers..." onkeyup="filterCustomers()">
+                        </div>
+                        <div class="card-body p-0">
+                            <table class="table table-hover mb-0 align-middle">
+                                <thead class="table-light"><tr><th>Name</th><th>Email</th><th>Phone</th><th>Location</th><th>Actions</th></tr></thead>
+                                <tbody id="customerTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="ordersView" class="d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2>Order Management</h2>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addOrderModal"><i class="bi bi-plus-lg"></i> New Order</button>
+                    </div>
+                    <div class="card shadow-sm">
+                        <div class="card-body p-0">
+                            <table class="table table-hover mb-0 align-middle">
+                                <thead class="table-light"><tr><th>Reference</th><th>Customer</th><th>Date</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+                                <tbody id="orderTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="reportsView" class="d-none">
+                    <h2 class="mb-4">Sales Reports & Analytics</h2>
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-body d-flex gap-3 align-items-end">
+                            <div><label class="form-label">Start Date</label><input type="date" id="repStart" class="form-control"></div>
+                            <div><label class="form-label">End Date</label><input type="date" id="repEnd" class="form-control"></div>
+                            <button onclick="loadReports()" class="btn btn-primary">Generate Report</button>
+                        </div>
+                    </div>
+                    <div id="reportResults" class="d-none">
+                        <div class="row mb-3">
+                            <div class="col-md-4"><div class="alert alert-info text-center"><h5>Total Sales</h5><h3 id="repTotal">$0.00</h3></div></div>
+                            <div class="col-md-4"><div class="alert alert-success text-center"><h5>Order Count</h5><h3 id="repCount">0</h3></div></div>
+                            <div class="col-md-4"><div class="alert alert-warning text-center"><h5>Avg. Value</h5><h3 id="repAvg">$0.00</h3></div></div>
+                        </div>
+                        <div class="card shadow-sm">
+                            <div class="card-header bg-white">Detailed Breakdown</div>
+                            <table class="table table-striped mb-0"><thead class="table-light"><tr><th>Date</th><th>Orders</th><th>Revenue</th></tr></thead><tbody id="repTable"></tbody></table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="usersView" class="d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2>User Management</h2>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal"><i class="bi bi-person-plus"></i> Add User</button>
+                    </div>
+                    <div class="card shadow-sm">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead class="table-light"><tr><th>Username</th><th>Role</th><th>Status</th><th>Last Login</th><th>Actions</th></tr></thead>
+                            <tbody id="usersTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="logsView" class="d-none">
+                    <h2 class="mb-4">System Audit Logs</h2>
+                    <div class="card shadow-sm">
+                        <table class="table table-sm table-striped text-small mb-0">
+                            <thead class="table-dark"><tr><th>Timestamp</th><th>User</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
+                            <tbody id="logsTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="customerModal"><div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="custModalTitle">Add Customer</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <input type="hidden" id="cId">
+            <input class="form-control mb-2" id="cName" placeholder="Full Name *">
+            <input class="form-control mb-2" id="cEmail" placeholder="Email Address *">
+            <input class="form-control mb-2" id="cPhone" placeholder="Phone Number">
+            <input class="form-control mb-2" id="cAddr" placeholder="Street Address">
+            <div class="row g-2"><div class="col"><input class="form-control" id="cCity" placeholder="City"></div><div class="col"><input class="form-control" id="cCountry" placeholder="Country"></div></div>
+            <input class="form-control mt-2" id="cZip" placeholder="Postal Code">
+        </div>
+        <div class="modal-footer"><button onclick="saveCustomer()" class="btn btn-primary">Save Changes</button></div>
+    </div></div></div>
+
+    <div class="modal fade" id="addUserModal"><div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Create New User</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <input class="form-control mb-2" id="uUser" placeholder="Username *">
+            <input class="form-control mb-2" id="uPass" type="password" placeholder="Password *">
+            <input class="form-control mb-2" id="uFull" placeholder="Full Name">
+            <select class="form-select mb-2" id="uRole">
+                <option value="Staff">Staff</option>
+                <option value="Admin">Administrator</option>
+            </select>
+        </div>
+        <div class="modal-footer"><button onclick="createUser()" class="btn btn-primary">Create User</button></div>
+    </div></div></div>
+
+    <div class="modal fade" id="addOrderModal"><div class="modal-dialog modal-lg"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Create New Order</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+            <label class="small text-muted">Customer</label>
+            <select id="orderCust" class="form-select mb-3"></select>
+            <label class="small text-muted">Order Items</label>
+            <table class="table table-bordered"><thead class="table-light"><tr><th>Product</th><th>Qty</th><th>Price</th><th></th></tr></thead><tbody id="orderItems"></tbody></table>
+            <button class="btn btn-sm btn-outline-secondary" onclick="addItemRow()">+ Add Item</button>
+            <h4 class="text-end mt-3 text-primary">Total: $<span id="ordTotal">0.00</span></h4>
+        </div>
+        <div class="modal-footer"><button onclick="saveOrder()" class="btn btn-success">Submit Order</button></div>
+    </div></div></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API = 'http://localhost:5063/api';
+        let currentUser = null;
+        let orderItemsList = [];
+        let allCustomers = [];
+
+        window.onload = function() {
+            const saved = localStorage.getItem('coms_user');
+            if(saved) {
+                currentUser = JSON.parse(saved);
+                initApp();
+            }
+        };
+
+        async function login() {
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+            try {
+                const res = await fetch(`${API}/login`, {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({username: u, password: p})
+                });
+                if(res.ok) {
+                    currentUser = await res.json();
+                    localStorage.setItem('coms_user', JSON.stringify(currentUser));
+                    initApp();
+                } else {
+                    showLoginError("Invalid Username or Password");
+                }
+            } catch(e) { showLoginError("Server Connection Error"); }
+        }
+
+        function showLoginError(msg) {
+            const el = document.getElementById('loginError');
+            el.innerText = msg; el.style.display = 'block';
+        }
+
+        function initApp() {
+            document.getElementById('loginSection').classList.add('d-none');
+            document.getElementById('appSection').classList.remove('d-none');
+            document.getElementById('userDisplay').innerText = currentUser.fullName || currentUser.username;
+            document.getElementById('userInitial').innerText = (currentUser.username[0]).toUpperCase();
+            
+            if(currentUser.role === 'Admin') {
+                document.getElementById('adminMenu').classList.remove('d-none');
+            }
+            loadDashboard();
+        }
+
+        function logout() {
+            localStorage.removeItem('coms_user');
+            location.reload();
+        }
+
+        function showPage(id) {
+            document.querySelectorAll('[id$="View"]').forEach(e => e.classList.add('d-none'));
+            document.getElementById(id+'View').classList.remove('d-none');
+            document.querySelectorAll('.nav-link').forEach(e => e.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            if(id === 'customers') loadCustomers();
+            if(id === 'orders') loadOrders();
+            if(id === 'users') loadUsers();
+            if(id === 'logs') loadLogs();
+        }
+
+        async function loadCustomers() {
+            const res = await fetch(`${API}/customers`);
+            allCustomers = await res.json();
+            renderCustomerTable(allCustomers);
+            
+            const sel = document.getElementById('orderCust');
+            sel.innerHTML = '<option value="">Select Customer...</option>';
+            allCustomers.forEach(c => sel.innerHTML += `<option value="${c.customerId}">${c.name}</option>`);
+        }
+
+        function renderCustomerTable(data) {
+            let html = '';
+            data.forEach(c => {
+                html += `<tr>
+                    <td><span class="fw-bold">${c.name}</span></td>
+                    <td>${c.email}</td><td>${c.phone}</td><td>${c.city}, ${c.country}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary me-1" onclick='openEditCustomer(${JSON.stringify(c)})'><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="delCust(${c.customerId})"><i class="bi bi-trash"></i></button>
+                    </td>
+                </tr>`;
+            });
+            document.getElementById('customerTableBody').innerHTML = html;
+        }
+
+        function filterCustomers() {
+            const term = document.getElementById('custSearch').value.toLowerCase();
+            const filtered = allCustomers.filter(c => c.name.toLowerCase().includes(term) || c.email.toLowerCase().includes(term));
+            renderCustomerTable(filtered);
+        }
+
+        function openAddCustomerModal() {
+            document.getElementById('cId').value = '';
+            document.getElementById('custModalTitle').innerText = 'Add Customer';
+            document.querySelectorAll('#customerModal input').forEach(i => i.value = '');
+            new bootstrap.Modal(document.getElementById('customerModal')).show();
+        }
+
+        function openEditCustomer(c) {
+            document.getElementById('cId').value = c.customerId;
+            document.getElementById('custModalTitle').innerText = 'Edit Customer';
+            document.getElementById('cName').value = c.name;
+            document.getElementById('cEmail').value = c.email;
+            document.getElementById('cPhone').value = c.phone;
+            document.getElementById('cAddr').value = c.address;
+            document.getElementById('cCity').value = c.city;
+            document.getElementById('cCountry').value = c.country;
+            document.getElementById('cZip').value = c.postalCode;
+            new bootstrap.Modal(document.getElementById('customerModal')).show();
+        }
+
+        async function saveCustomer() {
+            const id = document.getElementById('cId').value;
+            const body = {
+                name: document.getElementById('cName').value,
+                email: document.getElementById('cEmail').value,
+                phone: document.getElementById('cPhone').value,
+                address: document.getElementById('cAddr').value,
+                city: document.getElementById('cCity').value,
+                country: document.getElementById('cCountry').value,
+                postalCode: document.getElementById('cZip').value
+            };
+            
+            let url = `${API}/customers?userId=${currentUser.userId}`;
+            let method = 'POST';
+            
+            if(id) {
+                url = `${API}/customers/${id}?userId=${currentUser.userId}`;
+                method = 'PUT';
+            }
+
+            const res = await fetch(url, { method: method, headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+            if(res.ok) { 
+                bootstrap.Modal.getInstance(document.getElementById('customerModal')).hide(); 
+                loadCustomers();
+            } else alert("Error saving customer. Check inputs.");
+        }
+
+        async function delCust(id) {
+            if(confirm("Are you sure you want to delete this customer?")) {
+                await fetch(`${API}/customers/${id}?userId=${currentUser.userId}`, {method:'DELETE'});
+                loadCustomers();
+            }
+        }
+
+        async function loadOrders() {
+            const res = await fetch(`${API}/orders`);
+            const data = await res.json();
+            let html = '';
+            data.forEach(o => {
+                let btns = '';
+                if(o.status === 'Pending') btns = `<button class="btn btn-sm btn-primary me-1" onclick="setStatus(${o.orderId}, 'Processing')">Process</button>`;
+                if(o.status === 'Processing') btns = `<button class="btn btn-sm btn-success me-1" onclick="setStatus(${o.orderId}, 'Completed')">Complete</button>`;
+                if(o.status !== 'Completed' && o.status !== 'Cancelled') btns += `<button class="btn btn-sm btn-danger" onclick="setStatus(${o.orderId}, 'Cancelled')">Cancel</button>`;
+                
+                html += `<tr><td>${o.orderReference}</td><td>${o.customer?.name}</td><td>${new Date(o.orderDate).toLocaleDateString()}</td>
+                <td>$${o.totalAmount.toFixed(2)}</td><td><span class="badge bg-secondary">${o.status}</span></td><td>${btns}</td></tr>`;
+            });
+            document.getElementById('orderTableBody').innerHTML = html;
+        }
+
+        async function setStatus(id, stat) {
+            if(!confirm(`Change order status to ${stat}?`)) return;
+            const res = await fetch(`${API}/orders/${id}/status?status=${stat}&userId=${currentUser.userId}`, {method:'PUT'});
+            if(res.ok) loadOrders();
+            else alert("Error updating status or Access Denied.");
+        }
+
+        function addItemRow() {
+            orderItemsList.push({productName:'', quantity:1, unitPrice:0});
+            renderItems();
+        }
+
+        function renderItems() {
+            let html = '';
+            let total = 0;
+            orderItemsList.forEach((item, i) => {
+                total += item.quantity * item.unitPrice;
+                html += `<tr>
+                    <td><input class="form-control form-control-sm" value="${item.productName}" onchange="orderItemsList[${i}].productName=this.value"></td>
+                    <td><input type="number" class="form-control form-control-sm" value="${item.quantity}" onchange="orderItemsList[${i}].quantity=parseInt(this.value); renderItems()"></td>
+                    <td><input type="number" class="form-control form-control-sm" value="${item.unitPrice}" onchange="orderItemsList[${i}].unitPrice=parseFloat(this.value); renderItems()"></td>
+                    <td><button class="btn btn-sm btn-danger" onclick="orderItemsList.splice(${i},1); renderItems()">X</button></td>
+                </tr>`;
+            });
+            document.getElementById('orderItems').innerHTML = html;
+            document.getElementById('ordTotal').innerText = total.toFixed(2);
+        }
+
+        async function saveOrder() {
+            const body = {
+                customerId: document.getElementById('orderCust').value,
+                userId: currentUser.userId,
+                items: orderItemsList
+            };
+            const res = await fetch(`${API}/orders`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+            if(res.ok) { 
+                bootstrap.Modal.getInstance(document.getElementById('addOrderModal')).hide(); 
+                loadOrders(); 
+                orderItemsList=[]; 
+                renderItems();
+            } else alert("Error creating order");
+        }
+
+        async function loadReports() {
+            const start = document.getElementById('repStart').value;
+            const end = document.getElementById('repEnd').value;
+            if(!start || !end) return alert("Please select date range");
+
+            const res = await fetch(`${API}/reports/sales?start=${start}&end=${end}`);
+            const data = await res.json();
+            
+            document.getElementById('reportResults').classList.remove('d-none');
+            document.getElementById('repTotal').innerText = '$' + data.totalRevenue.toFixed(2);
+            document.getElementById('repCount').innerText = data.totalOrders;
+            document.getElementById('repAvg').innerText = '$' + data.averageOrderValue.toFixed(2);
+
+            let html = '';
+            data.ordersByDate.forEach(d => {
+                html += `<tr><td>${new Date(d.date).toLocaleDateString()}</td><td>${d.count}</td><td>$${d.total.toFixed(2)}</td></tr>`;
+            });
+            document.getElementById('repTable').innerHTML = html;
+        }
+
+        async function loadUsers() {
+            const res = await fetch(`${API}/users?adminId=${currentUser.userId}`);
+            if(res.status === 400) return alert("Access Denied");
+            
+            const data = await res.json();
+            let html = '';
+            data.forEach(u => {
+                const btnText = u.status === 'Active' ? 'Deactivate' : 'Activate';
+                const btnColor = u.status === 'Active' ? 'btn-outline-warning' : 'btn-outline-success';
+                html += `<tr><td>${u.username}</td><td>${u.role}</td><td>${u.status}</td>
+                <td>${u.lastLoginDate ? new Date(u.lastLoginDate).toLocaleString() : 'Never'}</td>
+                <td><button class="btn btn-sm ${btnColor}" onclick="toggleUserStatus(${u.userId}, '${u.status}')">${btnText}</button></td></tr>`;
+            });
+            document.getElementById('usersTableBody').innerHTML = html;
+        }
+
+        async function createUser() {
+            const body = {
+                username: document.getElementById('uUser').value,
+                passwordHash: document.getElementById('uPass').value,
+                fullName: document.getElementById('uFull').value,
+                role: document.getElementById('uRole').value
+            };
+            const res = await fetch(`${API}/users?adminId=${currentUser.userId}`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+            if(res.ok) {
+                bootstrap.Modal.getInstance(document.getElementById('addUserModal')).hide();
+                loadUsers();
+            } else alert("Error creating user (Username might exist)");
+        }
+
+        async function toggleUserStatus(id, currentStatus) {
+            const newStatus = currentStatus === 'Active' ? 'Inactive' : 'Active';
+            if(!confirm(`Set user status to ${newStatus}?`)) return;
+            await fetch(`${API}/users/${id}/status?status=${newStatus}&adminId=${currentUser.userId}`, {method:'PUT'});
+            loadUsers();
+        }
+
+        async function loadLogs() {
+            const res = await fetch(`${API}/logs`);
+            const data = await res.json();
+            let html = '';
+            data.forEach(l => html += `<tr><td>${new Date(l.timestamp).toLocaleString()}</td><td>${l.user?.username}</td><td>${l.action}</td><td>${l.entityType} #${l.entityId}</td><td>${l.details}</td></tr>`);
+            document.getElementById('logsTableBody').innerHTML = html;
+        }
+
+        async function loadDashboard() {
+            const res = await fetch(`${API}/stats`);
+            const data = await res.json();
+            document.getElementById('statCust').innerText = data.customerCount;
+            document.getElementById('statOrd').innerText = data.orderCount;
+            document.getElementById('statRev').innerText = '$'+data.totalRevenue.toFixed(2);
+            
+            const logRes = await fetch(`${API}/logs`);
+            const logs = await logRes.json();
+            let html = '';
+            logs.slice(0, 5).forEach(l => html += `<tr><td><small>${new Date(l.timestamp).toLocaleTimeString()}</small></td><td>${l.action}</td></tr>`);
+            document.getElementById('dashboardLogs').innerHTML = html;
+        }
+    </script>
+</body>
+</html>
